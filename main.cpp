@@ -1,12 +1,20 @@
 #include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
 #include "bank_customer.h"
 #include "buyer.h"
+#include "seller.h"
 
 enum PrimaryPrompt{LOGIN, REGISTER, EXIT, ADMIN_LOGIN};
 enum RegisterPrompt{CREATE_BUYER, CREATE_SELLER, BACK};
 using namespace std;
 
 int main() {
+    // self-note : the vectors are manually added
+    vector<BankCustomer> bankAccounts;
+    vector<Buyer*> buyers;
+    vector<seller*> sellers;
     //create a loop prompt 
     PrimaryPrompt prompt = LOGIN;
     RegisterPrompt regPrompt = CREATE_BUYER;
@@ -123,6 +131,12 @@ int main() {
                 cin >> username;
                 cout << "Password: ";
                 cin >> password;
+
+                if(username == ADMIN_USERNAME && password==ADMIN_PASSWORD){
+                    cout<<"logged in"<<endl;
+                } else {
+                    cout<<"temp fail log"<<endl;
+                }
                 /** After login create a sub prompt that provides the following features
                 1. Account Management
                     - View All Buyers, Sellers
@@ -134,6 +148,244 @@ int main() {
                     - Total number of Buyers, Sellers
                     - Total number of Banking Accounts
                 */
+
+                int choice;
+                    cout << "Select an option:\n";
+                    cout << "1. Create Buyer Account\n";
+                    cout << "2. Placeholder Option\n";
+                    cin >> choice;
+
+                    switch(choice) {
+                        case 1:{
+                            string buyerName;
+                            cout << "Enter buyer name: ";
+                            getline(cin, buyerName);
+                            int newId = buyers.size() + 1;
+                            int newBankId = bankAccounts.size() + 1;
+
+                            BankCustomer newBankAccount(newBankId, buyerName, 0.0);
+                            bankAccounts.push_back(newBankAccount);
+
+                            Buyer* newBuyer = new Buyer(newId, buyerName, bankAccounts.back());
+                            buyers.push_back(newBuyer);
+
+                            cout << "New Buyer created: ID " << newId 
+                                << " with linked bank account ID " << newBankId << "\n";
+                            break;
+                        }
+                        case 2:
+                                if (buyers.empty()) {
+                                    cout << "No buyers exist yet.\n";
+                                } else {
+                                    cout << "\nAll Buyers:\n";
+                                    for (auto &b : buyers) {
+                                        cout << "Buyer ID: " << b->getId() 
+                                            << ", Name: " << b->getName() << endl;
+                                        cout << "Linked Bank Account:\n";
+                                        b->getAccount().printInfo();
+                                        cout << "----------------------\n";
+                                    }
+                                }
+                            break;
+                        case 3: { 
+                            if (buyers.empty()) {
+                                cout << "No buyers exist yet.\n";
+                                break;
+                            }
+
+                            cout << "Search Buyer by:\n";
+                            cout << "1. Buyer ID\n";
+                            cout << "2. Buyer Name\n";
+                            cout << "3. Linked Bank Account ID\n";
+                            int searchOption;
+                            cin >> searchOption;
+                            cin.ignore();
+
+                            bool found = false;
+
+                            if (searchOption == 1) {
+                                int searchId;
+                                cout << "Enter Buyer ID: ";
+                                cin >> searchId;
+
+                                for (auto &b : buyers) {
+                                    if (b->getId() == searchId) {
+                                        cout << "\nBuyer Details:\n";
+                                        cout << "ID: " << b->getId() << endl;
+                                        cout << "Name: " << b->getName() << endl;
+                                        cout << "Linked Bank Account:\n";
+                                        b->getAccount().printInfo();
+                                        found = true;
+                                        break;
+                                    }
+                                }
+                            } 
+                            else if (searchOption == 2) {
+                                string searchName;
+                                cout << "Enter Buyer Name: ";
+                                getline(cin, searchName);
+
+                                for (auto &b : buyers) {
+                                    if (b->getName().find(searchName) != string::npos) { // partial match allowed
+                                        cout << "\nBuyer Details:\n";
+                                        cout << "ID: " << b->getId() << endl;
+                                        cout << "Name: " << b->getName() << endl;
+                                        cout << "Linked Bank Account:\n";
+                                        b->getAccount().printInfo();
+                                        found = true;
+                                    }
+                                }
+                            } 
+                            else if (searchOption == 3) {
+                                int searchBankId;
+                                cout << "Enter Linked Bank Account ID: ";
+                                cin >> searchBankId;
+
+                                for (auto &b : buyers) {
+                                    if (b->getAccount().getId() == searchBankId) {
+                                        cout << "\nBuyer Details:\n";
+                                        cout << "ID: " << b->getId() << endl;
+                                        cout << "Name: " << b->getName() << endl;
+                                        cout << "Linked Bank Account:\n";
+                                        b->getAccount().printInfo();
+                                        found = true;
+                                    }
+                                }
+                            } 
+                            else {
+                                cout << "Invalid option.\n";
+                            }
+
+                            if (!found) {
+                                cout << "No buyers matched your search.\n";
+                            }
+
+                            break;
+                        }
+                        case 4: {
+                            if (buyers.empty()) {
+                                cout << "No buyers exist.\n";
+                                break;
+                            }
+
+                            int removeId;
+                            cout << "Enter Buyer ID to remove: ";
+                            cin >> removeId;
+
+                            auto it = remove_if(buyers.begin(), buyers.end(), [removeId](const Buyer& b) {
+                                return b.getId() == removeId;
+                            });
+
+                            if (it != buyers.end()) {
+                                buyers.erase(it, buyers.end());
+
+                                auto bankIt = remove_if(bankAccounts.begin(), bankAccounts.end(), [removeId](const BankCustomer& bc) {
+                                    return bc.getId() == removeId;
+                                });
+                                bankAccounts.erase(bankIt, bankAccounts.end());
+
+                                cout << "Buyer and linked bank account removed successfully.\n";
+                            } else {
+                                cout << "Buyer with ID " << removeId << " not found.\n";
+                            }
+
+                            break;
+                        }
+                        case 5: { // Create Seller
+                            string sellerName;
+                            cout << "Enter Seller Name: ";
+                            cin.ignore();
+                            getline(cin, sellerName);
+
+                            int newSellerId = sellers.size() + 1;  // unique ID for seller
+                            int newBankId = bankAccounts.size() + 1;
+
+                            BankCustomer newBankAccount(newBankId, sellerName, 0.0);
+                            bankAccounts.push_back(newBankAccount);
+
+                            // create a temporary Buyer object (linked to the bank)
+                            Buyer tempBuyer(newSellerId, sellerName, bankAccounts.back());
+
+                            // now call seller constructor correctly: Buyer, sellerId, sellerName
+                            seller* newSeller = new seller(tempBuyer, newSellerId, sellerName);
+                            sellers.push_back(newSeller);
+
+                            cout << "New Seller account created. Seller ID: " << newSellerId
+                                << " | Linked Bank Account ID: " << newBankId << ".\n";
+                        }
+                         case 6: { // View All Sellers
+                            if (sellers.empty()) {
+                                cout << "No sellers available.\n";
+                            } else {
+                                cout << "List of Sellers:\n";
+                                for (auto s : sellers) {
+                                    cout << "Seller ID: " << s->getId()
+                                        << " | Name: " << s->getName()
+                                        << " | Linked Bank Account ID: " << s->getAccount().getId()
+                                        << " | Balance: $" << s->getAccount().getBalance() << "\n";
+                                }
+                            }
+                            break;
+                        }
+                        case 7: {
+                            if (sellers.empty()) {
+                                cout << "No sellers available.\n";
+                                break;
+                            }
+
+                            int searchId;
+                            cout << "Enter Seller ID to view details: ";
+                            cin >> searchId;
+
+                            bool found = false;
+                            for (auto s : sellers) {
+                                if (s->getId() == searchId) {
+                                    cout << "Seller Details:\n";
+                                    cout << "Seller ID: " << s->getId() << "\n";
+                                    cout << "Name: " << s->getName() << "\n";
+                                    cout << "Linked Bank Account ID: " << s->getAccount().getId() << "\n";
+                                    cout << "Balance: $" << s->getAccount().getBalance() << "\n";
+                                    found = true;
+                                    break;
+                                }
+                            }
+
+                            if (!found) {
+                                cout << "Seller with ID " << searchId << " not found.\n";
+                            }
+                            break;
+                        }
+                    case 8: { // Remove Seller
+                    if (sellers.empty()) {
+                        cout << "No sellers exist.\n";
+                        break;
+                    }
+
+                    int removeId;
+                    cout << "Enter Seller ID to remove: ";
+                    cin >> removeId;
+
+                    bool found = false;
+                    for (auto it = sellers.begin(); it != sellers.end(); ++it) {
+                        if ((*it)->getId() == removeId) {
+                            // Delete the heap-allocated seller
+                            delete *it;
+
+                            // Remove pointer from vector
+                            sellers.erase(it);
+
+                            cout << "Seller removed successfully.\n";
+                            found = true;
+                            break;
+                        }
+                    }
+
+                    if (!found) {
+                        cout << "Seller with ID " << removeId << " not found.\n";
+                    }
+
+                    break;
+                }      
                 break;
             default:
                 cout << "Invalid option." << endl;
@@ -141,8 +393,5 @@ int main() {
         }
         cout << endl;
     }
-
-    //BankCustomer customer1(1, "Alice", 1000.0);
-    //Buyer buyer1(1, customer1.getName(), customer1);
     return 1;
 }
